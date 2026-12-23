@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThumbKart — Multi-Seller Design Marketplace</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            obsidian: '#0b0e14',
+            surface: '#121722',
+            card: '#181f2e',
+            borderDark: '#263044',
+            brand: '#ff4d4d',
+            brandHover: '#e63e3e',
+            accent: '#38bdf8'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbar for dark mode */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #263044; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4966; }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-borderDark">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col gap-3">
+      <!-- Top Row: Brand, Search, Role Switcher, Cart -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Logo -->
+        <button onclick="switchView('marketplace')" class="flex items-center gap-2 text-left focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand to-orange-500 flex items-center justify-center shadow-lg shadow-brand/20">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-xl font-extrabold tracking-tight">Thumb<span class="text-brand">Kart</span></span>
+            <span class="hidden sm:inline-block ml-2 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-card border border-borderDark text-slate-400">Marketplace</span>
+          </div>
+        </button>
+
+        <!-- Search Bar (Desktop) -->
+        <div class="hidden md:flex flex-1 max-w-md mx-4 relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search thumbnails, ads, logos, sellers..." class="w-full bg-surface border border-borderDark rounded-xl pl-10 pr-4 py-2 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/60 transition" />
+        </div>
+
+        <!-- Role Switcher & Cart -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex bg-surface border border-borderDark rounded-xl p-1 gap-1" role="tablist" aria-label="Workspace View Switcher">
+            <button data-view="marketplace" onclick="switchView('marketplace')" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Browse Marketplace</button>
+            <button data-view="seller" onclick="switchView('seller')" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Seller Studio</button>
+            <button data-view="admin" onclick="switchView('admin')" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Admin Panel</button>
+          </div>
+          <button onclick="openCartDrawer()" class="flex items-center gap-2 bg-brand hover:bg-brandHover text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition shadow-md shadow-brand/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 21h6" />
+            </svg>
+            <span>Cart</span>
+            <span id="cartCountBadge" class="bg-white/20 text-white text-xs px-1.5 py-0.5 rounded-md font-bold">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Search + Category Filter Row -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div class="relative md:hidden">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input id="searchInputMobile" type="search" placeholder="Search designs or sellers..." class="w-full bg-surface border border-borderDark rounded-xl pl-10 pr-4 py-2 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/60" />
+        </div>
+        <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+          <!-- Category pills injected via JS -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- VIEW 1: BROWSE MARKETPLACE -->
+    <section id="view-marketplace" class="space-y-6">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl border border-borderDark bg-gradient-to-br from-surface via-card to-[#1e1b2e] p-6 sm:p-10">
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-accent bg-accent/10 border border-accent/20 px-3 py-1 rounded-full mb-4">
+            <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+            Multi-Seller Digital Design Marketplace
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+            Buy &amp; Sell High-Converting Designs in One Place
+          </h1>
+          <p class="text-sm sm:text-base text-slate-300 mb-6">
+            Discover YouTube thumbnails, Instagram posts, ad creatives, and logos crafted by independent Indian creators. List your own designs and earn <strong class="text-white">90%</strong> of every sale.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="switchView('seller')" class="bg-brand hover:bg-brandHover text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition shadow-lg shadow-brand/20">
+              + Start Selling Your Designs
+            </button>
+            <button onclick="document.getElementById('marketplaceGrid').scrollIntoView({behavior:'smooth'})" class="bg-card hover:bg-slate-700/60 border border-borderDark text-slate-100 font-semibold text-sm px-5 py-2.5 rounded-xl transition">
+              Explore Designs
+            </button>
+          </div>
+        </div>
+        <div class="pointer-events-none absolute -right-12 -bottom-16 w-72 h-72 rounded-full bg-brand/10 blur-3xl"></div>
+        <div class="pointer-events-none absolute right-24 -top-12 w-56 h-56 rounded-full bg-accent/10 blur-3xl"></div>
+      </div>
+
+      <!-- Grid Header -->
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Trending Designs</h2>
+          <p id="resultsCount" class="text-xs sm:text-sm text-slate-400">Showing all designs</p>
+        </div>
+      </div>
+
+      <!-- Designs Grid -->
+      <div id="marketplaceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <!-- Cards rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- VIEW 2: SELLER STUDIO -->
+    <section id="view-seller" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-extrabold text-white">Seller Studio</h1>
+          <p class="text-sm text-slate-400">Upload your designs directly to ThumbKart. Platform commission is 10% per sale.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="sellerFilterSelect" class="text-xs font-medium text-slate-400">Active Seller:</label>
+          <select id="sellerFilterSelect" onchange="renderSellerStudio()" class="bg-surface border border-borderDark rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand/60">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Seller KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-surface border border-borderDark rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Uploaded Designs</p>
+          <p id="sellerListingCount" class="text-2xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="bg-surface border border-borderDark rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Simulated Gross Sales</p>
+          <p id="sellerGrossSales" class="text-2xl font-extrabold text-accent mt-1">₹0</p>
+        </div>
+        <div class="bg-surface border border-borderDark rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Net Earnings (After 10% Fee)</p>
+          <p id="sellerNetEarnings" class="text-2xl font-extrabold text-emerald-400 mt-1">₹0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <!-- Upload Form -->
+        <div class="lg:col-span-2 bg-surface border border-borderDark rounded-2xl p-5 sm:p-6">
+          <h2 class="text-lg font-bold text-white mb-4">Upload New Design</h2>
+          <form id="uploadDesignForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Design Title</label>
+              <input id="inputTitle" required type="text" placeholder="e.g. Viral Finance Thumbnail Pack" class="w-full bg-card border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/60" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Seller Name</label>
+                <input id="inputSeller" required type="text" placeholder="e.g. Aarav Studio" class="w-full bg-card border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/60" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Price (INR ₹)</label>
+                <input id="inputPrice" required type="number" min="1" step="1" placeholder="199" class="w-full bg-card border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/60" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Category</label>
+              <select id="inputCategory" class="w-full bg-card border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand/60">
+                <option value="YouTube Thumbnails">YouTube Thumbnails</option>
+                <option value="Instagram Posts">Instagram Posts</option>
+                <option value="Ad Creatives">Ad Creatives</option>
+                <option value="Logo & Banners">Logo &amp; Banners</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Design Image Upload</label>
+              <input id="inputImage" type="file" accept="image/*" class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-card file:text-white hover:file:bg-slate-700 cursor-pointer bg-card border border-borderDark rounded-xl p-1.5" />
+              <div id="uploadPreviewWrap" class="hidden mt-2 rounded-xl overflow-hidden border border-borderDark">
+                <img id="uploadPreviewImg" src="" alt="Preview" class="w-full h-36 object-cover" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Description</label>
+              <textarea id="inputDescription" rows="3" placeholder="Mention file format (PSD/PNG), resolution, and customization details..." class="w-full bg-card border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/60"></textarea>
+            </div>
+            <button type="submit" class="w-full bg-brand hover:bg-brandHover text-white font-bold text-sm py-3 rounded-xl transition shadow-lg shadow-brand/20">
+              Publish to Marketplace
+            </button>
+          </form>
+        </div>
+
+        <!-- Seller's Uploaded Designs -->
+        <div class="lg:col-span-3 bg-surface border border-borderDark rounded-2xl p-5 sm:p-6">
+          <h2 class="text-lg font-bold text-white mb-4">Your Uploaded Designs</h2>
+          <div id="sellerDesignsList" class="space-y-3">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ADMIN PANEL -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 class="text-2xl font-extrabold text-white">Owner Admin Panel</h1>
+          <p class="text-sm text-slate-400">Monitor total marketplace GMV, your 10% platform commission, and moderate listings.</p>
+        </div>
+        <span class="inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          Platform Fee: 10%
+        </span>
+      </div>
+
+      <!-- Admin KPIs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-surface border border-borderDark rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Listings</p>
+          <p id="adminTotalListings" class="text-2xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="bg-surface border border-borderDark rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Orders</p>
+          <p id="adminTotalOrders" class="text-2xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="bg-surface border border-borderDark rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Simulated Total GMV</p>
+          <p id="adminTotalGMV" class="text-2xl font-extrabold text-accent mt-1">₹0</p>
+        </div>
+        <div class="bg-surface border border-borderDark rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Owner Commission (10%)</p>
+          <p id="adminCommission" class="text-2xl font-extrabold text-emerald-400 mt-1">₹0</p>
+        </div>
+      </div>
+
+      <!-- Moderation Table -->
+      <div class="bg-surface border border-borderDark rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-borderDark flex items-center justify-between">
+          <h2 class="text-lg font-bold text-white">Manage Marketplace Listings</h2>
+          <button onclick="resetDemoData()" class="text-xs font-semibold text-slate-400 hover:text-white border border-borderDark px-3 py-1.5 rounded-lg transition">
+            Reset Demo Data
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-card/60 text-[11px] uppercase tracking-wider text-slate-400 border-b border-borderDark">
+                <th class="py-3 px-4">Design</th>
+                <th class="py-3 px-4">Seller</th>
+                <th class="py-3 px-4">Category</th>
+                <th class="py-3 px-4">Price</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody" class="divide-y divide-borderDark text-sm">
+              <!-- Rows rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-borderDark bg-surface/50 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <p>© 2026 <strong class="text-slate-200">ThumbKart</strong> — Multi-Seller Digital Design Marketplace.</p>
+      <p>Local demo mode: data &amp; simulated payments are stored in your browser's localStorage.</p>
+    </div>
+  </footer>
+
+  <!-- Design Preview Modal -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-surface border border-borderDark rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="p-4 sm:p-5 border-b border-borderDark flex items-center justify-between">
+        <span id="previewCategory" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-card border border-borderDark text-accent"></span>
+        <button onclick="closePreviewModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-card transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 sm:p-6 space-y-4">
+        <div id="previewImageContainer" class="w-full h-56 sm:h-72 rounded-xl overflow-hidden bg-card border border-borderDark flex items-center justify-center"></div>
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <h3 id="previewTitle" class="text-xl font-extrabold text-white"></h3>
+            <p class="text-sm text-slate-400 mt-1">
+              by <strong id="previewSeller" class="text-slate-200"></strong> • <span id="previewRating" class="text-amber-400"></span>
+            </p>
+          </div>
+          <div class="text-2xl font-extrabold text-white" id="previewPrice"></div>
+        </div>
+        <p id="previewDescription" class="text-sm text-slate-300 leading-relaxed bg-card/60 border border-borderDark rounded-xl p-4"></p>
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button id="previewAddCartBtn" class="flex-1 bg-brand hover:bg-brandHover text-white font-bold text-sm py-3 rounded-xl transition shadow-lg shadow-brand/20">
+            Add to Cart
+          </button>
+          <button id="previewDownloadBtn" class="flex-1 bg-card hover:bg-slate-700/60 border border-borderDark text-slate-100 font-semibold text-sm py-3 rounded-xl transition">
+            Download Sample Preview
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Slide-Over Drawer -->
+  <div id="cartOverlay" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeCartDrawer()" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-surface border-l border-borderDark flex flex-col shadow-2xl">
+      <div class="p-5 border-b border-borderDark flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Your Cart</h2>
+          <p class="text-xs text-slate-400">Instant simulated digital checkout</p>
+        </div>
+        <button onclick="closeCartDrawer()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-card transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-5 space-y-3">
+        <!-- Cart items rendered here -->
+      </div>
+
+      <div class="p-5 border-t border-borderDark bg-card/40 space-y-4">
+        <div class="space-y-1.5 text-sm">
+          <div class="flex justify-between text-slate-400">
+            <span>Subtotal</span>
+            <span id="cartSubtotal">₹0</span>
+          </div>
+          <div class="flex justify-between text-slate-400 text-xs">
+            <span>Includes 10% platform commission</span>
+            <span id="cartCommissionNote">₹0</span>
+          </div>
+          <div class="flex justify-between text-base font-extrabold text-white pt-2 border-t border-borderDark">
+            <span>Total Payable</span>
+            <span id="cartTotal">₹0</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-300">Payment Method</label>
+          <select id="paymentMethodSelect" class="w-full bg-surface border border-borderDark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand/60">
+            <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="Card">Debit / Credit Card</option>
+          </select>
+        </div>
+
+        <button id="checkoutBtn" onclick="processSimulatedCheckout()" class="w-full bg-brand hover:bg-brandHover disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm py-3 rounded-xl transition shadow-lg shadow-brand/20">
+          Complete Simulated Payment
+        </button>
+
+        <div id="checkoutMessage" class="hidden text-xs rounded-xl p-3 border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 leading-relaxed"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden bg-card border border-borderDark text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xl"></div>
+
+  <script>
+    // =========================================================================
+    // ThumbKart Application State & LocalStorage Keys
+    // =========================================================================
+    const KEYS = {
+      designs: 'thumbkart_ms_designs_v1',
+      orders: 'thumbkart_ms_orders_v1',
+      cart: 'thumbkart_ms_cart_v1'
+    };
+
+    const CATEGORIES = [
+      'All',
+      'YouTube Thumbnails',
+      'Instagram Posts',
+      'Ad Creatives',
+      'Logo & Banners'
+    ];
+
+    const COMMISSION_RATE = 0.10; // 10% owner commission
+
+    // Seed sample designs from multiple Indian creators
+    const DEFAULT_DESIGNS = [
+      {
+        id: 'd-101',
+        title: 'Tech Review High-CTR Thumbnail Pack',
+        seller: 'Aarav Studio',
+        category: 'YouTube Thumbnails',
+        price: 199,
+        rating: 4.9,
+        description: 'Set of 3 bold 1280×720 YouTube thumbnails designed for smartphone and gadget reviews. Editable PSD & high-res PNG included.',
+        image: '',
+        gradient: 'from-rose-600 via-orange-500 to-amber-500'
+      },
+      {
+        id: 'd-102',
+        title: 'Minimal Skincare Carousel (10 Slides)',
+        seller: 'Meera Visuals',
+        category: 'Instagram Posts',
+        price: 249,
+        rating: 4.8,
+        description: 'Aesthetic dark & cream Instagram carousel template pack ready for beauty, wellness, and D2C brands.',
+        image: '',
+        gradient: 'from-sky-500 via-indigo-500 to-purple-600'
+      },
+      {
+        id: 'd-103',
+        title: 'Festive Sale Meta Ad Creative Bundle',
+        seller: 'Vikram Ads',
+        category: 'Ad Creatives',
+        price: 349,
+        rating: 4.7,
+        description: 'High-converting 1:1 and 9:16 ad creative templates optimized for Instagram & Facebook paid campaigns.',
+        image: '',
+        gradient: 'from-emerald-500 via-teal-500 to-cyan-600'
+      },
+      {
+        id: 'd-104',
+        title: 'Gaming Channel Logo + Banner Kit',
+        seller: 'Karan GFX',
+        category: 'Logo & Banners',
+        price: 499,
+        rating: 5.0,
+        description: 'Esports-grade vector logo, YouTube channel banner, and matching profile watermark.',
+        image: '',
+        gradient: 'from-fuchsia-600 via-pink-500 to-rose-500'
+      },
+      {
+        id: 'd-105',
+        title: 'Podcast & Finance Viral Thumbnail',
+        seller: 'Aarav Studio',
+        category: 'YouTube Thumbnails',
+        price: 149,
+        rating: 4.8,
+        description: 'Clean, dramatic lighting composition tailored for business, finance, and podcast clips.',
+        image: '',
+        gradient: 'from-amber-500 via-orange-600 to-red-600'
+      },
+      {
+        id: 'd-106',
+        title: 'Cold Coffee Café Promo Story Set',
+        seller: 'Neha Designs',
+        category: 'Instagram Posts',
+        price: 179,
+        rating: 4.6,
+        description: '5 eye-catching cafe & restaurant Instagram story templates with modern typography.',
+        image: '',
+        gradient: 'from-yellow-600 via-amber-700 to-stone-800'
+      },
+      {
+        id: 'd-107',
+        title: 'SaaS Product Launch Banner Suite',
+        seller: 'Vikram Ads',
+        category: 'Ad Creatives',
+        price: 399,
+        rating: 4.9,
+        description: 'Crisp dark-mode ad banners built for LinkedIn, X, and Product Hunt launches.',
+        image: '',
+        gradient: 'from-blue-600 via-indigo-600 to-violet-700'
+      },
+      {
+        id: 'd-108',
+        title: 'Creator Monogram Brand Kit',
+        seller: 'Neha Designs',
+        category: 'Logo & Banners',
+        price: 299,
+        rating: 4.7,
+        description: 'Sleek geometric monogram logo with dark/light variations and matching YouTube banner.',
+        image: '',
+        gradient: 'from-teal-500 via-emerald-600 to-green-700'
+      }
+    ];
+
+    // Load state safely from localStorage
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (err) {
+        console.error('Error reading localStorage:', err);
+        return fallback;
+      }
+    }
+
+    let designs = loadJSON(KEYS.designs, DEFAULT_DESIGNS);
+    let orders = loadJSON(KEYS.orders, []);
+    let cart = loadJSON(KEYS.cart, []);
+
+    let activeView = 'marketplace';
+    let selectedCategory = 'All';
+    let searchQuery = '';
+    let activePreviewId = null;
+    let uploadedImageDataUrl = '';
+
+    // Persist state helpers
+    function saveState() {
+      try {
+        localStorage.setItem(KEYS.designs, JSON.stringify(designs));
+        localStorage.setItem(KEYS.orders, JSON.stringify(orders));
+        localStorage.setItem(KEYS.cart, JSON.stringify(cart));
+      } catch (err) {
+        showToast('Storage limit reached. Try uploading a smaller image.');
+      }
+    }
+
+    // Format INR currency
+    function formatINR(amount) {
+      return '₹' + Number(amount || 0).toLocaleString('en-IN');
+    }
+
+    // Toast helper (replaces alert)
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // Escape HTML to prevent XSS from user-provided titles/descriptions
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // View Switching & Category Filter
+    // =========================================================================
+    function switchView(view) {
+      activeView = view;
+      ['marketplace', 'seller', 'admin'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.role-btn').forEach((btn) => {
+        const isActive = btn.dataset.view === view;
+        btn.className = isActive
+          ? 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-brand text-white shadow'
+          : 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+      });
+      if (view === 'marketplace') renderMarketplace();
+      if (view === 'seller') {
+        populateSellerSelect();
+        renderSellerStudio();
+      }
+      if (view === 'admin') renderAdminPanel();
+    }
+
+    function renderCategoryBar() {
+      const bar = document.getElementById('categoryBar');
+      bar.innerHTML = CATEGORIES.map((cat) => {
+        const active = cat === selectedCategory;
+        return `
+          <button onclick="selectCategory('${cat}')" class="whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+            active
+              ? 'bg-accent/15 border-accent text-accent'
+              : 'bg-surface border-borderDark text-slate-400 hover:text-white hover:border-slate-500'
+          }">${cat}</button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryBar();
+      if (activeView !== 'marketplace') switchView('marketplace');
+      renderMarketplace();
+    }
+
+    // =========================================================================
+    // Marketplace Rendering
+    // =========================================================================
+    function getThumbnailHTML(d, heightClass = 'h-44') {
+      if (d.image) {
+        return `<img src="${d.image}" alt="${escapeHTML(d.title)}" class="w-full ${heightClass} object-cover" />`;
+      }
+      const grad = d.gradient || 'from-brand via-rose-600 to-indigo-700';
+      return `
+        <div class="w-full ${heightClass} bg-gradient-to-br ${grad} p-4 flex flex-col items-center justify-center text-center relative overflow-hidden">
+          <div class="absolute inset-0 bg-black/15"></div>
+          <span class="relative z-10 text-[10px] font-bold uppercase tracking-widest text-white/80 mb-1">${escapeHTML(d.category)}</span>
+          <span class="relative z-10 text-base font-extrabold text-white drop-shadow leading-snug line-clamp-2">${escapeHTML(d.title)}</span>
+        </div>
+      `;
+    }
+
+    function renderMarketplace() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = designs.filter((d) => {
+        const matchCat = selectedCategory === 'All' || d.category === selectedCategory;
+        const matchSearch = !q ||
+          d.title.toLowerCase().includes(q) ||
+          d.seller.toLowerCase().includes(q) ||
+          d.category.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+
+      document.getElementById('resultsCount').textContent =
+        `Showing ${filtered.length} design${filtered.length === 1 ? '' : 's'}${selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}`;
+
+      const grid = document.getElementById('marketplaceGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-surface border border-borderDark rounded-2xl p-10 text-center">
+            <p class="text-slate-300 font-semibold">No matching designs found.</p>
+            <p class="text-xs text-slate-400 mt-1">Try a different keyword or clear the category filter.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((d) => `
+        <article class="group bg-surface border border-borderDark rounded-2xl overflow-hidden flex flex-col hover:border-slate-600 transition shadow-sm hover:shadow-xl">
+          <button onclick="openPreviewModal('${d.id}')" class="block w-full text-left overflow-hidden focus:outline-none">
+            <div class="transform group-hover:scale-[1.03] transition duration-300">
+              ${getThumbnailHTML(d, 'h-44')}
+            </div>
+          </button>
+          <div class="p-4 flex flex-col flex-1 gap-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="px-2 py-0.5 rounded-md bg-card border border-borderDark text-accent font-medium truncate max-w-[65%]">${escapeHTML(d.category)}</span>
+              <span class="text-amber-400 font-semibold flex items-center gap-1">★ ${Number(d.rating || 4.8).toFixed(1)}</span>
+            </div>
+            <h3 class="font-bold text-white text-sm leading-snug line-clamp-2 cursor-pointer hover:text-accent transition" onclick="openPreviewModal('${d.id}')">
+              ${escapeHTML(d.title)}
+            </h3>
+            <p class="text-xs text-slate-400">by <span class="text-slate-200 font-medium">${escapeHTML(d.seller)}</span></p>
+            <div class="mt-auto pt-3 border-t border-borderDark flex items-center justify-between gap-2">
+              <span class="text-lg font-extrabold text-white">${formatINR(d.price)}</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openPreviewModal('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-card hover:bg-slate-700 border border-borderDark text-xs font-semibold text-slate-200 transition">
+                  Preview
+                </button>
+                <button onclick="addToCart('${d.id}')" class="px-3 py-1.5 rounded-lg bg-brand hover:bg-brandHover text-xs font-bold text-white transition">
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // =========================================================================
+    // Preview Modal
+    // =========================================================================
+    function openPreviewModal(id) {
+      const d = designs.find((item) => item.id === id);
+      if (!d) return;
+      activePreviewId = id;
+      document.getElementById('previewCategory').textContent = d.category;
+      document.getElementById('previewTitle').textContent = d.title;
+      document.getElementById('previewSeller').textContent = d.seller;
+      document.getElementById('previewRating').textContent = `★ ${Number(d.rating || 4.8).toFixed(1)}`;
+      document.getElementById('previewPrice').textContent = formatINR(d.price);
+      document.getElementById('previewDescription').textContent = d.description || 'High-resolution digital design asset ready for immediate use.';
+      document.getElementById('previewImageContainer').innerHTML = getThumbnailHTML(d, 'h-full min-h-[14rem]');
+
+      const modal = document.getElementById('previewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('previewModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activePreviewId = null;
+    }
+
+    document.getElementById('previewAddCartBtn').addEventListener('click', () => {
+      if (activePreviewId) {
+        addToCart(activePreviewId);
+        closePreviewModal();
+      }
+    });
+
+    document.getElementById('previewDownloadBtn').addEventListener('click', () => {
+      const d = designs.find((item) => item.id === activePreviewId);
+      if (!d) return;
+      showToast(`Sample preview prepared for "${d.title}" (demo mode).`);
+    });
+
+    // =========================================================================
+    // Seller Studio (Upload + Earnings)
+    // =========================================================================
+    function getUniqueSellers() {
+      const names = [...new Set(designs.map((d) => d.seller))];
+      return names.length ? names : ['My Creator Studio'];
+    }
+
+    function populateSellerSelect(preferred) {
+      const select = document.getElementById('sellerFilterSelect');
+      const current = preferred || select.value;
+      const sellers = getUniqueSellers();
+      select.innerHTML = sellers.map((s) => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+      if (current && sellers.includes(current)) {
+        select.value = current;
+      }
+    }
+
+    function renderSellerStudio() {
+      const activeSeller = document.getElementById('sellerFilterSelect').value;
+      const sellerDesigns = designs.filter((d) => d.seller === activeSeller);
+
+      // Calculate simulated sales for this seller from orders
+      let grossSales = 0;
+      orders.forEach((order) => {
+        order.items.forEach((item) => {
+          if (item.seller === activeSeller) {
+            grossSales += Number(item.price);
+          }
+        });
+      });
+      const netEarnings = Math.round(grossSales * (1 - COMMISSION_RATE));
+
+      document.getElementById('sellerListingCount').textContent = sellerDesigns.length;
+      document.getElementById('sellerGrossSales').textContent = formatINR(grossSales);
+      document.getElementById('sellerNetEarnings').textContent = formatINR(netEarnings);
+
+      const listEl = document.getElementById('sellerDesignsList');
+      if (!sellerDesigns.length) {
+        listEl.innerHTML = `<p class="text-sm text-slate-400">No designs uploaded yet by ${escapeHTML(activeSeller)}.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = sellerDesigns.map((d) => `
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-card border border-borderDark">
+          <div class="w-full sm:w-28 h-20 rounded-lg overflow-hidden shrink-0">
+            ${getThumbnailHTML(d, 'h-20')}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs text-accent font-medium">${escapeHTML(d.category)}</p>
+            <h4 class="text-sm font-bold text-white truncate">${escapeHTML(d.title)}</h4>
+            <p class="text-xs text-slate-400 mt-0.5">Price: <strong class="text-white">${formatINR(d.price)}</strong> • You earn: <strong class="text-emerald-400">${formatINR(Math.round(d.price * 0.9))}</strong></p>
+          </div>
+          <button onclick="openPreviewModal('${d.id}')" class="self-start sm:self-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface border border-borderDark hover:border-slate-500 text-slate-200 transition">
+            View
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // Handle image file preview via FileReader
+    document.getElementById('inputImage').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) {
+        uploadedImageDataUrl = '';
+        document.getElementById('uploadPreviewWrap').classList.add('hidden');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedImageDataUrl = reader.result;
+        document.getElementById('uploadPreviewImg').src = uploadedImageDataUrl;
+        document.getElementById('uploadPreviewWrap').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Handle new design submission
+    document.getElementById('uploadDesignForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('inputTitle').value.trim();
+      const seller = document.getElementById('inputSeller').value.trim();
+      const price = Math.max(1, Math.round(Number(document.getElementById('inputPrice').value)));
+      const category = document.getElementById('inputCategory').value;
+      const description = document.getElementById('inputDescription').value.trim() || 'Editable digital design asset uploaded via ThumbKart Seller Studio.';
+
+      const gradients = [
+        'from-rose-600 via-pink-600 to-indigo-700',
+        'from-cyan-500 via-blue-600 to-violet-700',
+        'from-amber-500 via-orange-600 to-rose-600',
+        'from-emerald-500 via-teal-600 to-sky-700'
+      ];
+
+      const newDesign = {
+        id: 'd-' + Date.now(),
+        title,
+        seller,
+        category,
+        price,
+        rating: 5.0,
+        description,
+        image: uploadedImageDataUrl,
+        gradient: gradients[Math.floor(Math.random() * gradients.length)]
+      };
+
+      designs.unshift(newDesign);
+      saveState();
+
+      // Reset form
+      e.target.reset();
+      uploadedImageDataUrl = '';
+      document.getElementById('uploadPreviewWrap').classList.add('hidden');
+
+      populateSellerSelect(seller);
+      renderSellerStudio();
+      renderMarketplace();
+      renderAdminPanel();
+      showToast(`"${title}" is now live on ThumbKart!`);
+    });
+
+    // =========================================================================
+    // Admin Panel (GMV, 10% Commission, Moderation)
+    // =========================================================================
+    function renderAdminPanel() {
+      const totalGMV = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const commission = Math.round(totalGMV * COMMISSION_RATE);
+
+      document.getElementById('adminTotalListings').textContent = designs.length;
+      document.getElementById('adminTotalOrders').textContent = orders.length;
+      document.getElementById('adminTotalGMV').textContent = formatINR(totalGMV);
+      document.getElementById('adminCommission').textContent = formatINR(commission);
+
+      const tbody = document.getElementById('adminTableBody');
+      if (!designs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No designs in marketplace.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = designs.map((d) => `
+        <tr class="hover:bg-card/40 transition">
+          <td class="py-3 px-4 font-semibold text-white max-w-[260px] truncate">${escapeHTML(d.title)}</td>
+          <td class="py-3 px-4 text-slate-300">${escapeHTML(d.seller)}</td>
+          <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded-md bg-card border border-borderDark text-accent">${escapeHTML(d.category)}</span></td>
+          <td class="py-3 px-4 font-bold text-white">${formatINR(d.price)}</td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="deleteListing('${d.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/30 transition">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function deleteListing(id) {
+      designs = designs.filter((d) => d.id !== id);
+      cart = cart.filter((item) => item.id !== id);
+      saveState();
+      renderAdminPanel();
+      renderMarketplace();
+      renderCart();
+      populateSellerSelect();
+      renderSellerStudio();
+      showToast('Listing removed by Admin.');
+    }
+
+    function resetDemoData() {
+      designs = JSON.parse(JSON.stringify(DEFAULT_DESIGNS));
+      orders = [];
+      cart = [];
+      saveState();
+      renderAdminPanel();
+      renderMarketplace();
+      renderCart();
+      populateSellerSelect();
+      renderSellerStudio();
+      showToast('Demo marketplace data restored.');
+    }
+
+    // =========================================================================
+    // Cart Drawer & Simulated Checkout
+    // =========================================================================
+    function addToCart(id) {
+      const d = designs.find((item) => item.id === id);
+      if (!d) return;
+      if (cart.some((item) => item.id === id)) {
+        showToast('Already in your cart.');
+        openCartDrawer();
+        return;
+      }
+      cart.push({ id: d.id, title: d.title, seller: d.seller, price: d.price, category: d.category });
+      saveState();
+      renderCart();
+      showToast(`Added "${d.title}" to cart.`);
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter((item) => item.id !== id);
+      saveState();
+      renderCart();
+    }
+
+    function renderCart() {
+      document.getElementById('cartCountBadge').textContent = cart.length;
+      const container = document.getElementById('cartItemsContainer');
+      const total = cart.reduce((sum, item) => sum + Number(item.price), 0);
+      const commission = Math.round(total * COMMISSION_RATE);
+
+      document.getElementById('cartSubtotal').textContent = formatINR(total);
+      document.getElementById('cartCommissionNote').textContent = formatINR(commission);
+      document.getElementById('cartTotal').textContent = formatINR(total);
+      document.getElementById('checkoutBtn').disabled = cart.length === 0;
+
+      if (!cart.length) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 text-slate-400">
+            <svg class="w-12 h-12 mb-3 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 21h6" />
+            </svg>
+            <p class="font-semibold text-slate-300">Your cart is empty</p>
+            <p class="text-xs mt-1">Browse ThumbKart to add designs.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = cart.map((item) => `
+        <div class="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-card border border-borderDark">
+          <div class="min-w-0">
+            <h4 class="text-sm font-bold text-white truncate">${escapeHTML(item.title)}</h4>
+            <p class="text-xs text-slate-400 mt-0.5">${escapeHTML(item.seller)} • ${escapeHTML(item.category)}</p>
+            <p class="text-sm font-extrabold text-accent mt-1">${formatINR(item.price)}</p>
+          </div>
+          <button onclick="removeFromCart('${item.id}')" class="text-xs font-semibold text-slate-400 hover:text-red-400 px-2 py-1 rounded-lg hover:bg-surface transition">
+            Remove
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function openCartDrawer() {
+      document.getElementById('checkoutMessage').classList.add('hidden');
+      document.getElementById('cartOverlay').classList.remove('hidden');
+      renderCart();
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cartOverlay').classList.add('hidden');
+    }
+
+    function processSimulatedCheckout() {
+      if (!cart.length) return;
+      const method = document.getElementById('paymentMethodSelect').value;
+      const total = cart.reduce((sum, item) => sum + Number(item.price), 0);
+      const commission = Math.round(total * COMMISSION_RATE);
+
+      const newOrder = {
+        id: 'ORD-' + Math.floor(100000 + Math.random() * 900000),
+        date: new Date().toISOString(),
+        method,
+        total,
+        commission,
+        items: [...cart]
+      };
+
+      orders.unshift(newOrder);
+      cart = [];
+      saveState();
+      renderCart();
+      renderAdminPanel();
+      if (activeView === 'seller') renderSellerStudio();
+
+      const msgEl = document.getElementById('checkoutMessage');
+      msgEl.innerHTML = `<strong>Order Confirmed (${newOrder.id})!</strong><br/>Simulated ${method} payment of <strong>${formatINR(total)}</strong> succeeded. 10% platform fee (${formatINR(commission)}) recorded in Admin Panel and seller net earnings updated.`;
+      msgEl.classList.remove('hidden');
+      showToast(`Order ${newOrder.id} confirmed!`);
+    }
+
+    // =========================================================================
+    // Search Input Wiring & Boot
+    // =========================================================================
+    function syncSearch(val) {
+      searchQuery = val;
+      document.getElementById('searchInput').value = val;
+      document.getElementById('searchInputMobile').value = val;
+      if (activeView !== 'marketplace') switchView('marketplace');
+      renderMarketplace();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => syncSearch(e.target.value));
+    document.getElementById('searchInputMobile').addEventListener('input', (e) => syncSearch(e.target.value));
+
+    // Close preview modal when clicking backdrop
+    document.getElementById('previewModal').addEventListener('click', (e) => {
+      if (e.target.id === 'previewModal') closePreviewModal();
+    });
+
+    // Initialize app
+    renderCategoryBar();
+    switchView('marketplace');
+    renderCart();
+  </script>
+</body>
+</html>
